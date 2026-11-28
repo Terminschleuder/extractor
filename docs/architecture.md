@@ -87,12 +87,17 @@ README env table for the full list. Defaults make the extractor polite
 ## Deployment
 
 Container-first. `Dockerfile` builds a `python:3.14-slim-bookworm` image,
-non-root, no GIS deps. `docker-compose.yml` runs it with `restart: unless-stopped`,
+non-root, no GIS deps. Local `docker-compose.yml` runs it with `restart: unless-stopped`,
 mounts a state volume at `/app/state`, and adds `host.docker.internal:host-gateway`
 so the container can reach a host-side Ollama at `http://host.docker.internal:11434/v1`.
 `start.sh` builds and runs (loop by default; pass flags for one-offs).
 
-The host `.venv` exists only for tests — prod always runs in the container.
+For server deployments (`terminschleuder.de` prod / `terminschleuder.online` testing),
+[`Terminschleuder/deployment`](https://github.com/Terminschleuder/deployment) includes the
+extractor under the Compose `extractor` profile (`docker compose --profile extractor up -d`),
+defaulting `EXTRACTOR_API_BASE_URL` to `https://${DOMAIN}`.
+
+The host `.venv` exists only for tests — servers always pull and run the published container image.
 
 ## CI, releases & images
 
