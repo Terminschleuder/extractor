@@ -48,3 +48,27 @@ def test_llm_api_key_defaults_to_ollama():
 def test_run_mode_literal_validated():
     with pytest.raises(Exception):
         Settings(run_mode="bogus", _env_file=None)
+
+
+def test_app_env_controls_default_log_level(monkeypatch):
+    monkeypatch.delenv("EXTRACTOR_LOG_LEVEL", raising=False)
+
+    monkeypatch.delenv("APP_ENV", raising=False)
+    assert Settings(_env_file=None).log_level == "INFO"
+
+    monkeypatch.setenv("APP_ENV", "production")
+    assert Settings(_env_file=None).log_level == "INFO"
+
+    monkeypatch.setenv("APP_ENV", "quality")
+    assert Settings(_env_file=None).log_level == "DEBUG"
+
+    monkeypatch.setenv("APP_ENV", "development")
+    assert Settings(_env_file=None).log_level == "DEBUG"
+
+    # Empty EXTRACTOR_LOG_LEVEL still falls back to APP_ENV default.
+    monkeypatch.setenv("EXTRACTOR_LOG_LEVEL", "")
+    assert Settings(_env_file=None).log_level == "DEBUG"
+
+    # Explicit EXTRACTOR_LOG_LEVEL wins over APP_ENV.
+    monkeypatch.setenv("EXTRACTOR_LOG_LEVEL", "WARNING")
+    assert Settings(_env_file=None).log_level == "WARNING"
