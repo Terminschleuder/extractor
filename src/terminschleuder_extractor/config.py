@@ -20,10 +20,16 @@ client-side floor is a belt-and-suspenders guard against hammering one site.
 
 from __future__ import annotations
 
+import os
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _default_log_level() -> str:
+    app_env = (os.environ.get("APP_ENV") or "production").strip().lower()
+    return "DEBUG" if app_env in ("quality", "development") else "INFO"
 
 
 class Settings(BaseSettings):
@@ -84,8 +90,15 @@ class Settings(BaseSettings):
     dry_run: bool = False
 
     # --- Logging ---
-    log_level: str = "INFO"
+    log_level: str = Field(default_factory=_default_log_level)
     log_format: Literal["console", "json"] = "console"
+
+    @field_validator("log_level", mode="before")
+    @classmethod
+    def _fallback_empty_log_level(cls, value: object) -> str:
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return _default_log_level()
+        return str(value).strip()
 
     # --- Convenience ---
     def require_api_key(self) -> str:
