@@ -87,7 +87,7 @@ python -m terminschleuder_extractor [--once | --dry-run | --self-test]
 | `EXTRACTOR_LLM_MODEL` | `llama3.1` | Model served by the endpoint |
 | `EXTRACTOR_LLM_MAX_TOKENS` | `4096` | Max response tokens |
 | `EXTRACTOR_LLM_TEMPERATURE` | `0.0` | Sampling temperature |
-| `EXTRACTOR_LOG_LEVEL` | `INFO` | Log level |
+| `EXTRACTOR_LOG_LEVEL` | `INFO` (or `DEBUG` when `APP_ENV=quality\|development`) | Log level (explicit value overrides `APP_ENV`) |
 | `EXTRACTOR_LOG_FORMAT` | `console` | `console` or `json` |
 
 > **From a container**, a host-side Ollama is reachable at
@@ -133,7 +133,23 @@ registry is the extension point. The runner resolves by the source's
 `platform`, falling back to the `llm` default. Add a class, decorate it, and
 it drops in without touching the runner. (Today only `llm` ships, by design.)
 
-## Deploy on a container hoster
+## Deployment
+
+### Standard server deployment (`Terminschleuder/deployment`)
+
+On our dedicated testing (`terminschleuder.online`) and production
+(`terminschleuder.de`) servers, the extractor is included in
+[`Terminschleuder/deployment`](https://github.com/Terminschleuder/deployment) under
+the Docker Compose profile **`extractor`**:
+
+1. Start the core stack (`./deploy.sh`), log into `https://<DOMAIN>/admin/`, create
+   the `extractor` service account in the `ingestion` group, and mint its API key.
+2. Set `EXTRACTOR_API_KEY` and your OpenAI-compatible `EXTRACTOR_LLM_*` vars in `.env`
+   (`EXTRACTOR_API_BASE_URL` defaults automatically to `https://${DOMAIN}`).
+3. Enable the extractor profile: `./deploy.sh --with-extractor`
+   (`docker compose --profile extractor up -d`).
+
+### Deploy on a container hoster (without Compose)
 
 For a hoster that runs containers **without docker compose** — an
 app-platform-style UI (deploy by image, per-app env panel) or a plain host where
@@ -144,7 +160,7 @@ any other container, only outbound access to your backend's URL.
 
 | Field | Value |
 |---|---|
-| Image | `ghcr.io/terminschleuder/extractor:<release-version>` (pin it — see below) |
+| Image | `ghcr.io/terminschleuder/extractor:<release-version>` (or `latest`) |
 | Ports | none |
 | Volume (recommended) | one at `/app/state` — crawl timestamps; without it every redeploy re-crawls everything |
 | Links to other containers | **none** — it calls the backend's public URL like any API client |
@@ -154,8 +170,8 @@ Env to fill in the panel (full list + defaults in the
 
 - **Required:** `EXTRACTOR_API_KEY` (minted in the backend's admin — see the
   backend's deployment guide), `EXTRACTOR_API_BASE_URL` (your backend's public
-  URL — **the default is the production URL**, change it for any other
-  deployment), `EXTRACTOR_LLM_BASE_URL` (your OpenAI-compatible endpoint —
+  URL, e.g. `https://terminschleuder.de` for prod or `https://terminschleuder.online`
+  for testing), `EXTRACTOR_LLM_BASE_URL` (your OpenAI-compatible endpoint —
   **the default `http://localhost:11434/v1` is unreachable from inside a
   container**), and the matching `EXTRACTOR_LLM_MODEL` / `EXTRACTOR_LLM_API_KEY`.
 - **Recommended:** `EXTRACTOR_STATE_FILE=/app/state/crawl_state.json` together
@@ -169,7 +185,7 @@ Plain-host equivalent of the UI steps above:
 docker run -d --name ts-extractor --restart unless-stopped \
   -v ts-state:/app/state \
   -e EXTRACTOR_API_KEY=<key> \
-  -e EXTRACTOR_API_BASE_URL=https://www.terminschleuder.online \
+  -e EXTRACTOR_API_BASE_URL=https://terminschleuder.de \
   -e EXTRACTOR_LLM_BASE_URL=https://<llm-endpoint>/v1 \
   -e EXTRACTOR_LLM_MODEL=<model> \
   -e EXTRACTOR_LLM_API_KEY=<llm-key> \
