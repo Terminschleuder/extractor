@@ -87,7 +87,7 @@ python -m terminschleuder_extractor [--once | --dry-run | --self-test]
 | `EXTRACTOR_LLM_MODEL` | `llama3.1` | Model served by the endpoint |
 | `EXTRACTOR_LLM_MAX_TOKENS` | `4096` | Max response tokens |
 | `EXTRACTOR_LLM_TEMPERATURE` | `0.0` | Sampling temperature |
-| `EXTRACTOR_LOG_LEVEL` | `INFO` | Log level |
+| `EXTRACTOR_LOG_LEVEL` | `INFO` (or `DEBUG` when `APP_ENV=quality\|development`) | Log level (explicit value overrides `APP_ENV`) |
 | `EXTRACTOR_LOG_FORMAT` | `console` | `console` or `json` |
 
 > **From a container**, a host-side Ollama is reachable at

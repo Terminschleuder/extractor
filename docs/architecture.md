@@ -82,7 +82,9 @@ re-crawl everything.
 
 All settings live in `config.py` with the `EXTRACTOR_` env prefix; see the
 README env table for the full list. Defaults make the extractor polite
-(one cycle/h, one crawl/site/h) and point the LLM at local Ollama.
+(one cycle/h, one crawl/site/h) and point the LLM at local Ollama. When
+`APP_ENV` is set to `quality` or `development` (and `EXTRACTOR_LOG_LEVEL` is
+unset/empty), `log_level` automatically defaults to `DEBUG`.
 
 ## Deployment
 
